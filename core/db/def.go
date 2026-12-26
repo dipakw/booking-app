@@ -34,7 +34,7 @@ func New(cfg *Config) (*DB, error) {
 	}
 
 	db := &DB{
-		pool: pool,
+		Pool: pool,
 	}
 
 	return db, nil

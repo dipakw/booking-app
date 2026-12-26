@@ -7,5 +7,5 @@ type Config struct {
 }
 
 type DB struct {
-	pool *pgxpool.Pool
+	Pool *pgxpool.Pool
 }

@@ -1,0 +1,147 @@
+package ticketing
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
+	b := &Booking{}
+
+	err := row.Scan(
+		&b.ID,
+		&b.UserID,
+		&b.EventID,
+		&b.TicketTierID,
+		&b.Quantity,
+		&b.Status,
+		&b.TotalAmountCents,
+		&b.IdempotencyKey,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return b, nil
+}
+
+func (t *Ticketing) getBooking(tx pgx.Tx, id int64) (*Booking, error) {
+	row := tx.QueryRow(t.ctx, `
+		SELECT
+			id,
+			user_id,
+			event_id,
+			ticket_tier_id,
+			quantity,
+			status,
+			total_amount_cents,
+			idempotency_key
+		FROM bookings
+		WHERE id = $1
+	`, id)
+
+	booking, err := t.readBookingRow(row)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("booking %d not found", id)
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to retrieve booking: %w", err)
+	}
+
+	return booking, nil
+}
+
+func (t *Ticketing) idempotencyKeyExists(tx pgx.Tx, userID int64, idempotencyKey string) (bool, int64, error) {
+	var bookingID int64
+
+	err := tx.QueryRow(t.ctx, `
+		SELECT id
+		FROM bookings
+		WHERE user_id = $1
+		  AND idempotency_key = $2
+	`, userID, idempotencyKey).Scan(&bookingID)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, 0, nil
+	}
+
+	if err != nil {
+		return false, 0, fmt.Errorf("failed to check idempotency key: %w", err)
+	}
+
+	return true, bookingID, nil
+}
+
+func (t *Ticketing) reserveBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
+	var price int64
+
+	err := tx.QueryRow(t.ctx, `
+        UPDATE ticket_tiers
+        SET reserved_quantity = reserved_quantity + $1,
+            updated_at = NOW()
+        WHERE id = $2
+          AND event_id = $3
+          AND reserved_quantity + sold_quantity + $1 <= total_quantity
+        RETURNING price_usd_cents
+    `,
+		int32(b.Quantity),
+		b.TicketTierID,
+		b.EventID,
+	).Scan(&price)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrInsufficientInventory
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to reserve the booking: %w", err)
+	}
+
+	b.TotalAmountCents = price * b.Quantity
+
+	return b, nil
+}
+
+func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
+	row := tx.QueryRow(t.ctx, `
+        INSERT INTO bookings (
+            user_id,
+            event_id,
+            ticket_tier_id,
+            quantity,
+            status,
+            total_amount_cents,
+            idempotency_key,
+            expires_at
+        )
+        VALUES (
+            $1, $2, $3, $4, $5, $6, $7,
+            NOW() + INTERVAL '10 minutes'
+        )
+        ON CONFLICT (user_id, idempotency_key) DO NOTHING
+        RETURNING
+			id,
+			user_id,
+			event_id,
+			ticket_tier_id,
+			quantity,
+			status,
+			total_amount_cents,
+			idempotency_key
+    `,
+		b.UserID,
+		b.EventID,
+		b.TicketTierID,
+		int32(b.Quantity),
+		BookingStatusPending,
+		b.TotalAmountCents,
+		b.IdempotencyKey,
+	)
+
+	return t.readBookingRow(row)
+}

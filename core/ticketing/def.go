@@ -3,6 +3,21 @@ package ticketing
 import (
 	"booking-app/core/db"
 	"context"
+	"errors"
+)
+
+type BookingStatus string
+
+const (
+	BookingStatusPending   BookingStatus = "pending"
+	BookingStatusConfirmed BookingStatus = "confirmed"
+	BookingStatusFailed    BookingStatus = "failed"
+)
+
+// Errors.
+
+var (
+	ErrInsufficientInventory = errors.New("insufficient ticket inventory")
 )
 
 type Config struct {
