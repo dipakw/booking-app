@@ -50,7 +50,6 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	if err != nil {
 		// Terminating the function here rollssback automatically.
 		if err == ErrDuplicateIdempotency {
-			fmt.Println("the case..")
 			return b, nil
 		} else {
 			return nil, err
