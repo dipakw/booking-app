@@ -39,3 +39,7 @@ func New(cfg *Config) (*DB, error) {
 
 	return db, nil
 }
+
+func (db *DB) Cleanup() error {
+	return nil
+}
