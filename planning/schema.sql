@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS ticket_tiers (
     name VARCHAR(100),
     description TEXT,
     price_usd_cents INTEGER,
-    total_quantity INTEGER,
-    reserved_quantity INTEGER,
-    sold_quantity INTEGER,
+    total_quantity INTEGER NOT NULL DEFAULT 0,
+    reserved_quantity INTEGER NOT NULL DEFAULT 0,
+    sold_quantity INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
