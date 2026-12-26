@@ -19,6 +19,9 @@ func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
 		&b.Status,
 		&b.TotalAmountCents,
 		&b.IdempotencyKey,
+		&b.CreatedAt,
+		&b.UpdatedAt,
+		&b.ExpiresAt,
 	)
 
 	if err != nil {
@@ -38,7 +41,10 @@ func (t *Ticketing) getBooking(tx pgx.Tx, id int64) (*Booking, error) {
 			quantity,
 			status,
 			total_amount_cents,
-			idempotency_key
+			idempotency_key,
+			created_at,
+			updated_at,
+			expires_at
 		FROM bookings
 		WHERE id = $1
 	`, id)
@@ -109,22 +115,23 @@ func (t *Ticketing) reserveBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 
 func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 	row := tx.QueryRow(t.ctx, `
-        INSERT INTO bookings (
-            user_id,
-            event_id,
-            ticket_tier_id,
-            quantity,
-            status,
-            total_amount_cents,
-            idempotency_key,
-            expires_at
-        )
-        VALUES (
-            $1, $2, $3, $4, $5, $6, $7,
-            NOW() + INTERVAL '10 minutes'
-        )
-        ON CONFLICT (user_id, idempotency_key) DO NOTHING
-        RETURNING
+		INSERT INTO bookings (
+			user_id,
+			event_id,
+			ticket_tier_id,
+			quantity,
+			status,
+			total_amount_cents,
+			idempotency_key,
+			expires_at
+		)
+		VALUES (
+			$1, $2, $3, $4, $5, $6, $7,
+			NOW() + INTERVAL '2 minutes'
+		)
+		ON CONFLICT (user_id, idempotency_key)
+		DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
+		RETURNING
 			id,
 			user_id,
 			event_id,
@@ -132,8 +139,11 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 			quantity,
 			status,
 			total_amount_cents,
-			idempotency_key
-    `,
+			idempotency_key,
+			created_at,
+			updated_at,
+			expires_at
+	`,
 		b.UserID,
 		b.EventID,
 		b.TicketTierID,

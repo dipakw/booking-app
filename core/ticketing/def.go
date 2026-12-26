@@ -4,6 +4,7 @@ import (
 	"booking-app/core/db"
 	"context"
 	"errors"
+	"time"
 )
 
 type BookingStatus string
@@ -38,6 +39,9 @@ type Booking struct {
 	Status           string
 	TotalAmountCents int64
 	IdempotencyKey   string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	ExpiresAt        time.Time
 }
 
 type BookingsFilters struct {
