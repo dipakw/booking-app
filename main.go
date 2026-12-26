@@ -2,6 +2,7 @@ package main
 
 import (
 	"booking-app/core/db"
+	"booking-app/core/ticketing"
 	"fmt"
 	"log"
 	"os"
@@ -37,7 +38,7 @@ func main() {
 		os.Getenv("DB_NAME"),
 	)
 
-	_, err := db.New(&db.Config{
+	database, err := db.New(&db.Config{
 		DSN: dsn,
 	})
 	if err != nil {
@@ -45,5 +46,19 @@ func main() {
 		os.Exit(1)
 	}
 
-	log.Println("we are good to go!")
+	defer database.Cleanup()
+
+	// 2. Initiate the ticketing system.
+	log.Println("Initiating the ticketing core system..")
+
+	ticketing, err := ticketing.New(&ticketing.Config{
+		DB: database,
+	})
+	if err != nil {
+		log.Println("Failed to initiate the ticketing core system:", err.Error())
+	}
+
+	defer ticketing.Cleanup()
+
+	log.Println("We are good so far.")
 }

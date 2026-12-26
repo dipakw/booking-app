@@ -1,0 +1,39 @@
+package ticketing
+
+import (
+	"booking-app/core/db"
+	"context"
+)
+
+type Config struct {
+	DB *db.DB
+}
+
+type Ticketing struct {
+	ctx context.Context
+	cfg *Config
+}
+
+type Booking struct {
+	ID               int64
+	UserID           int64
+	EventID          int64
+	TicketTierID     int64
+	Quantity         int64
+	Status           []string
+	TotalAmountCents int64
+	IdempotencyKey   string
+}
+
+type BookingsFilters struct {
+	EventID int64
+	UserID  int64
+	PerPage int64
+	Page    int64
+}
+
+type Bookings struct {
+	Items       []*Booking
+	TotalPages  int64
+	CurrentPage int64
+}
