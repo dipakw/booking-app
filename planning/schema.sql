@@ -36,7 +36,14 @@ CREATE TABLE IF NOT EXISTS ticket_tiers (
     reserved_quantity INTEGER NOT NULL DEFAULT 0,
     sold_quantity INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT valid_ticket_inventory CHECK (
+        total_quantity >= 0
+        AND reserved_quantity >= 0
+        AND sold_quantity >= 0
+        AND reserved_quantity + sold_quantity <= total_quantity
+    )
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
