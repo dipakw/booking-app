@@ -25,7 +25,7 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 		return nil, fmt.Errorf("invalid booking detail: %w", err)
 	}
 
-	tx, err := t.cfg.DB.Pool.Begin(t.ctx)
+	tx, err := t.cfg.DB.Tx(t.ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to start a db transaction: %w", err)
 	}
