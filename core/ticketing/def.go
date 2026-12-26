@@ -20,6 +20,7 @@ const (
 var (
 	ErrInsufficientInventory = errors.New("insufficient ticket inventory")
 	ErrDuplicateIdempotency  = errors.New("duplicate idempotency")
+	ErrBookingNotFound       = errors.New("booking not found")
 )
 
 type Config struct {
@@ -43,6 +44,9 @@ type Booking struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	ExpiresAt        time.Time
+
+	// Internal
+	t *Ticketing
 }
 
 type BookingsFilters struct {
@@ -58,4 +62,12 @@ type Bookings struct {
 	Items       []*Booking
 	TotalPages  int64
 	CurrentPage int64
+}
+
+type ConfirmParams struct {
+	Note string
+}
+
+type FailParams struct {
+	Note string
 }

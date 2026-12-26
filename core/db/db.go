@@ -41,8 +41,10 @@ func New(cfg *Config) (*DB, error) {
 	return db, nil
 }
 
-func (db *DB) Tx(ctx context.Context) (pgx.Tx, error) {
-	return db.Pool.Begin(ctx)
+func (db *DB) Tx() (pgx.Tx, context.Context, error) {
+	ctx := context.Background()
+	tx, err := db.Pool.Begin(ctx)
+	return tx, ctx, err
 }
 
 func (db *DB) Cleanup() error {

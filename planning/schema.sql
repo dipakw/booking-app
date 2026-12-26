@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     status VARCHAR(20),
     total_amount_cents BIGINT,
     idempotency_key VARCHAR(64),
+    note TEXT,
     expires_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

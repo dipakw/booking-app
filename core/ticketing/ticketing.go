@@ -25,12 +25,12 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 		return nil, fmt.Errorf("invalid booking detail: %w", err)
 	}
 
-	tx, err := t.cfg.DB.Tx(t.ctx)
+	tx, ctx, err := t.cfg.DB.Tx()
 	if err != nil {
 		return nil, fmt.Errorf("failed to start a db transaction: %w", err)
 	}
 
-	defer tx.Rollback(t.ctx)
+	defer tx.Rollback(ctx)
 
 	// 2. Check if the idempotency key already exists. If yes, we return the booking.
 	if exists, bookingId, err := t.idempotencyKeyExists(tx, b.UserID, b.IdempotencyKey); err != nil {
@@ -57,7 +57,7 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	}
 
 	// 5. Commit the changs.
-	if err := tx.Commit(t.ctx); err != nil {
+	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit booking: %w", err)
 	}
 

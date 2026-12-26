@@ -8,7 +8,9 @@ import (
 )
 
 func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
-	b := &Booking{}
+	b := &Booking{
+		t: t,
+	}
 
 	err := row.Scan(
 		&b.ID,
