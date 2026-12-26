@@ -19,6 +19,7 @@ const (
 
 var (
 	ErrInsufficientInventory = errors.New("insufficient ticket inventory")
+	ErrDuplicateIdempotency  = errors.New("duplicate idempotency")
 )
 
 type Config struct {

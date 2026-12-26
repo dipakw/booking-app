@@ -31,7 +31,7 @@ func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
 	return b, nil
 }
 
-func (t *Ticketing) getBooking(tx pgx.Tx, id int64) (*Booking, error) {
+func (t *Ticketing) getBookingById(tx pgx.Tx, id int64) (*Booking, error) {
 	row := tx.QueryRow(t.ctx, `
 		SELECT
 			id,
@@ -60,6 +60,28 @@ func (t *Ticketing) getBooking(tx pgx.Tx, id int64) (*Booking, error) {
 	}
 
 	return booking, nil
+}
+
+func (t *Ticketing) getBookingByIdempotencyKey(tx pgx.Tx, userID int64, key string) (*Booking, error) {
+	row := tx.QueryRow(t.ctx, `
+		SELECT
+			id,
+			user_id,
+			event_id,
+			ticket_tier_id,
+			quantity,
+			status,
+			total_amount_cents,
+			idempotency_key,
+			created_at,
+			updated_at,
+			expires_at
+		FROM bookings
+		WHERE user_id = $1
+		  AND idempotency_key = $2
+	`, userID, key)
+
+	return t.readBookingRow(row)
 }
 
 func (t *Ticketing) idempotencyKeyExists(tx pgx.Tx, userID int64, idempotencyKey string) (bool, int64, error) {
@@ -130,7 +152,7 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 			NOW() + INTERVAL '2 minutes'
 		)
 		ON CONFLICT (user_id, idempotency_key)
-		DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
+		DO NOTHING
 		RETURNING
 			id,
 			user_id,
@@ -153,5 +175,21 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 		b.IdempotencyKey,
 	)
 
-	return t.readBookingRow(row)
+	booking, err := t.readBookingRow(row)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		booking, err = t.getBookingByIdempotencyKey(tx, b.UserID, b.IdempotencyKey)
+
+		if err != nil {
+			return nil, err
+		}
+
+		return booking, ErrDuplicateIdempotency
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to record booking: %w", err)
+	}
+
+	return booking, nil
 }

@@ -36,7 +36,7 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	if exists, bookingId, err := t.idempotencyKeyExists(tx, b.UserID, b.IdempotencyKey); err != nil {
 		return nil, err
 	} else if exists {
-		return t.getBooking(tx, bookingId)
+		return t.getBookingById(tx, bookingId)
 	}
 
 	// 3. Reserve the quantity.
@@ -48,7 +48,13 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	// 4. Create the actual booking.
 	b, err = t.recordBooking(tx, b)
 	if err != nil {
-		return nil, err
+		// Terminating the function here rollssback automatically.
+		if err == ErrDuplicateIdempotency {
+			fmt.Println("the case..")
+			return b, nil
+		} else {
+			return nil, err
+		}
 	}
 
 	// 5. Commit the changs.
