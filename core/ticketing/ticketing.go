@@ -15,14 +15,6 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	return nil, nil
 }
 
-func (b *Booking) Confirm() error {
-	return nil
-}
-
-func (b *Booking) Fail() error {
-	return nil
-}
-
 func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 	return nil, nil
 }

@@ -20,16 +20,18 @@ type Booking struct {
 	EventID          int64
 	TicketTierID     int64
 	Quantity         int64
-	Status           []string
+	Status           string
 	TotalAmountCents int64
 	IdempotencyKey   string
 }
 
 type BookingsFilters struct {
-	EventID int64
-	UserID  int64
-	PerPage int64
-	Page    int64
+	EventID      int64
+	UserID       int64
+	TicketTierID int64
+	Status       []string
+	PerPage      int64
+	Page         int64
 }
 
 type Bookings struct {
