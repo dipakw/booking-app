@@ -1,0 +1,93 @@
+BEGIN;
+
+DROP TABLE IF EXISTS
+    users,
+    events,
+    ticket_tiers,
+    bookings,
+    payments
+CASCADE;
+
+COMMIT;
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(255),
+    description TEXT,
+    starts_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ticket_tiers (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id BIGINT REFERENCES events(id),
+    name VARCHAR(100),
+    description TEXT,
+    price_usd_cents INTEGER,
+    total_quantity INTEGER,
+    reserved_quantity INTEGER,
+    sold_quantity INTEGER,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT REFERENCES users(id),
+    event_id BIGINT REFERENCES events(id),
+    ticket_tier_id BIGINT REFERENCES ticket_tiers(id),
+    quantity INTEGER,
+    status VARCHAR(20),
+    total_amount_cents BIGINT,
+    idempotency_key VARCHAR(64),
+    expires_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    booking_id BIGINT REFERENCES bookings(id),
+    status VARCHAR(20),
+    amount_cents BIGINT,
+    description TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- To fetch tiers relatted to an event
+CREATE INDEX IF NOT EXISTS idx_ticket_tiers_event_id
+    ON ticket_tiers(event_id);
+
+-- To fetch bookings related to a user
+CREATE INDEX IF NOT EXISTS idx_bookings_user_id
+    ON bookings(user_id);
+
+-- To fetch bookings for an event
+CREATE INDEX IF NOT EXISTS idx_bookings_event_id
+    ON bookings(event_id);
+
+-- To fetch bookings for a ticket tier
+CREATE INDEX IF NOT EXISTS idx_bookings_ticket_tier_id
+    ON bookings(ticket_tier_id);
+
+-- To find bookings by status
+CREATE INDEX IF NOT EXISTS idx_bookings_status
+    ON bookings(status);
+
+-- For idempotency lookup
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency
+    ON bookings(user_id, idempotency_key);
+
+-- To fetch payments belonging to a booking
+CREATE INDEX IF NOT EXISTS idx_payments_booking_id
+    ON payments(booking_id);

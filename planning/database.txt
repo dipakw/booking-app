@@ -1,0 +1,61 @@
+===============
+users
+===============
+id              bigint primary key/auto increment
+name            varchar(100)
+created_at      timestamp
+updated_at      timestamp
+
+
+===============
+events
+===============
+id              bigint primary key/auto increment
+name            varchar(255)
+description     text
+starts_at       timestamp
+created_at      timestamp
+updated_at      timestamp
+
+
+===============
+ticket_tiers
+===============
+id                  bigint primary key/auto increment
+event_id            bigint
+name                varchar(100)
+description         text
+price_usd_cents     int
+total_quantity      int
+reserved_quantity   int
+sold_quantity       int
+created_at          timestamp
+updated_at          timestamp
+
+
+===============
+bookings
+===============
+id                  bigint primary key/auto increment
+user_id             bigint
+event_id            bigint
+ticket_tier_id      bigint
+quantity            int
+status              varchar(20)
+total_amount_cents  bigint
+idempotency_key     varchar(64)
+expires_at          timestamp
+created_at          timestamp
+updated_at          timestamp
+
+
+===============
+payments
+===============
+id                  bigint primary key/auto increment
+booking_id          bigint
+status              varchar(20)
+amount_cents        bigint
+description         text
+created_at          timestamp
+updated_at          timestamp
