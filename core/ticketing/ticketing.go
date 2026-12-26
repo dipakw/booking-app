@@ -15,7 +15,7 @@ func New(cfg *Config) (*Ticketing, error) {
 	return ticketing, nil
 }
 
-func (t *Ticketing) Reserve(x string, b *Booking) (*Booking, error) {
+func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	// 1. Validate the booking input.
 	if b == nil {
 		return nil, errors.New("booking cannot be nil")
