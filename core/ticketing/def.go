@@ -73,3 +73,20 @@ type ConfirmParams struct {
 type FailParams struct {
 	Note string
 }
+
+type TicketTier struct {
+	ID               int64  `json:"id"`
+	Name             string `json:"name"`
+	Description      string `json:"description"`
+	PriceUSDCents    int64  `json:"price_usd_cents"`
+	TotalQuantity    int64  `json:"total_qty"`
+	ReservedQuantity int64  `json:"reserved_qty"`
+	SoldQuantity     int64  `json:"sold_qty"`
+}
+
+type Event struct {
+	ID          int64         `json:"id"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Tiers       []*TicketTier `json:"tiers"`
+}
