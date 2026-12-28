@@ -21,9 +21,10 @@ func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
 		&b.Status,
 		&b.TotalAmountCents,
 		&b.IdempotencyKey,
+		&b.Note,
+		&b.ExpiresAt,
 		&b.CreatedAt,
 		&b.UpdatedAt,
-		&b.ExpiresAt,
 	)
 
 	if err != nil {
@@ -44,9 +45,10 @@ func (t *Ticketing) getBookingById(tx pgx.Tx, id int64) (*Booking, error) {
 			status,
 			total_amount_cents,
 			idempotency_key,
+			note,
+			expires_at,
 			created_at,
-			updated_at,
-			expires_at
+			updated_at
 		FROM bookings
 		WHERE id = $1
 	`, id)
@@ -75,9 +77,10 @@ func (t *Ticketing) getBookingByIdempotencyKey(tx pgx.Tx, userID int64, key stri
 			status,
 			total_amount_cents,
 			idempotency_key,
+			note,
+			expires_at,
 			created_at,
-			updated_at,
-			expires_at
+			updated_at
 		FROM bookings
 		WHERE user_id = $1
 		  AND idempotency_key = $2
@@ -164,9 +167,10 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 			status,
 			total_amount_cents,
 			idempotency_key,
+			note,
+			expires_at,
 			created_at,
-			updated_at,
-			expires_at
+			updated_at
 	`,
 		b.UserID,
 		b.EventID,

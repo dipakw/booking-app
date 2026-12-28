@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 )
 
 func New(cfg *Config) (*Ticketing, error) {
@@ -65,7 +66,127 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 }
 
 func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
-	return nil, nil
+	if filters == nil {
+		filters = &BookingsFilters{}
+	}
+
+	result := &Bookings{
+		Items: []*Booking{},
+	}
+
+	// Hold conditions here.
+	condQuery := ""
+	conditions := []any{}
+
+	// Apply event ID.
+	if filters.EventID > 0 {
+		conditions = append(conditions, filters.EventID)
+		condQuery += fmt.Sprintf(" AND event_id = $%d", len(conditions))
+	}
+
+	// Apply user ID.
+	if filters.UserID > 0 {
+		conditions = append(conditions, filters.UserID)
+		condQuery += fmt.Sprintf(" AND user_id = $%d", len(conditions))
+	}
+
+	// Apply ticket tier ID.
+	if filters.TicketTierID > 0 {
+		conditions = append(conditions, filters.TicketTierID)
+		condQuery += fmt.Sprintf(" AND ticket_tier_id = $%d", len(conditions))
+	}
+
+	// Apply status.
+	statuses := []string{}
+
+	for _, status := range filters.Status {
+		if status == string(BookingStatusPending) ||
+			status == string(BookingStatusConfirmed) ||
+			status == string(BookingStatusFailed) {
+			statuses = append(statuses, status)
+		}
+	}
+
+	if len(statuses) > 0 {
+		conditions = append(conditions, statuses)
+		condQuery += fmt.Sprintf(" AND status = ANY($%d)", len(conditions))
+	}
+
+	// Get the total items.
+	err := t.cfg.DB.Pool.QueryRow(
+		t.ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM bookings WHERE 1 = 1 %s`, condQuery),
+		conditions...,
+	).Scan(&result.TotalItems)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to count records: %w", err)
+	}
+
+	// Apply pagination.
+	page := filters.Page
+	if page <= 0 {
+		page = 1
+	}
+
+	perPage := filters.PerPage
+	if perPage <= 0 {
+		perPage = 10
+	}
+
+	// Prevent integer overflow.
+	if page-1 > math.MaxInt64/perPage {
+		return nil, errors.New("pagination offset exceeds the supported range")
+	}
+
+	offset := (page - 1) * perPage
+
+	queryConditions := append([]any{}, conditions...)
+
+	queryConditions = append(queryConditions, perPage)
+	limitPlaceholder := len(queryConditions)
+
+	queryConditions = append(queryConditions, offset)
+	offsetPlaceholder := len(queryConditions)
+
+	// Get rows.
+	query := fmt.Sprintf(
+		`SELECT * FROM bookings
+		WHERE 1 = 1 %s
+		ORDER BY created_at DESC, id DESC
+		LIMIT $%d OFFSET $%d`,
+		condQuery, limitPlaceholder, offsetPlaceholder,
+	)
+
+	rows, err := t.cfg.DB.Pool.Query(
+		t.ctx,
+		query,
+		queryConditions...,
+	)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to query bookings: %w", err)
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		booking, err := t.readBookingRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read booking: %w", err)
+		}
+		result.Items = append(result.Items, booking)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate bookings: %w", err)
+	}
+
+	// Set pagination info.
+	result.CurrentPage = page
+	result.TotalPages = (result.TotalItems + perPage - 1) / perPage
+
+	return result, nil
 }
 
 func (t *Ticketing) Cleanup() error {

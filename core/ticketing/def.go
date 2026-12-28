@@ -41,6 +41,7 @@ type Booking struct {
 	Status           string
 	TotalAmountCents int64
 	IdempotencyKey   string
+	Note             string
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	ExpiresAt        time.Time
@@ -60,6 +61,7 @@ type BookingsFilters struct {
 
 type Bookings struct {
 	Items       []*Booking
+	TotalItems  int64
 	TotalPages  int64
 	CurrentPage int64
 }
