@@ -36,3 +36,9 @@ func (ha *HttpAPI) responseNotFound(w http.ResponseWriter, err string) {
 		"error": "Resource not found",
 	})
 }
+
+func (ha *HttpAPI) responseUnprocessableEntity(w http.ResponseWriter, err string) {
+	ha.responseJson(w, http.StatusUnprocessableEntity, &KV{
+		"error": err,
+	})
+}

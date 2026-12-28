@@ -150,11 +150,13 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 			status,
 			total_amount_cents,
 			idempotency_key,
-			expires_at
+			expires_at,
+			note
 		)
 		VALUES (
 			$1, $2, $3, $4, $5, $6, $7,
-			NOW() + INTERVAL '2 minutes'
+			NOW() + INTERVAL '1 minute',
+			$8
 		)
 		ON CONFLICT (user_id, idempotency_key)
 		DO NOTHING
@@ -179,6 +181,7 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 		BookingStatusPending,
 		b.TotalAmountCents,
 		b.IdempotencyKey,
+		b.Note,
 	)
 
 	booking, err := t.readBookingRow(row)
