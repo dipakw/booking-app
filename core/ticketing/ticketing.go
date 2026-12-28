@@ -132,6 +132,8 @@ func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 	perPage := filters.PerPage
 	if perPage <= 0 {
 		perPage = 10
+	} else if perPage > 1000 {
+		perPage = 1000
 	}
 
 	// Prevent integer overflow.
@@ -185,6 +187,7 @@ func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 	// Set pagination info.
 	result.CurrentPage = page
 	result.TotalPages = (result.TotalItems + perPage - 1) / perPage
+	result.PerPage = filters.PerPage
 
 	return result, nil
 }

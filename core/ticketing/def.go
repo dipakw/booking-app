@@ -33,21 +33,21 @@ type Ticketing struct {
 }
 
 type Booking struct {
-	ID               int64
-	UserID           int64
-	EventID          int64
-	TicketTierID     int64
-	Quantity         int64
-	Status           string
-	TotalAmountCents int64
-	IdempotencyKey   string
-	Note             string
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
-	ExpiresAt        time.Time
+	ID               int64     `json:"id"`
+	UserID           int64     `json:"user_id"`
+	EventID          int64     `json:"event_id"`
+	TicketTierID     int64     `json:"ticket_tier_id"`
+	Quantity         int64     `json:"quantity"`
+	Status           string    `json:"status"`
+	TotalAmountCents int64     `json:"total_amount_cents"`
+	IdempotencyKey   string    `json:"idempotency_key"`
+	Note             string    `json:"note"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	ExpiresAt        time.Time `json:"expires_at"`
 
 	// Internal
-	t *Ticketing
+	t *Ticketing `json:"-"`
 }
 
 type BookingsFilters struct {
@@ -60,10 +60,11 @@ type BookingsFilters struct {
 }
 
 type Bookings struct {
-	Items       []*Booking
-	TotalItems  int64
-	TotalPages  int64
-	CurrentPage int64
+	Items       []*Booking `json:"items"`
+	TotalItems  int64      `json:"total_items"`
+	TotalPages  int64      `json:"total_pages"`
+	CurrentPage int64      `json:"current_page"`
+	PerPage     int64      `json:"per_page"`
 }
 
 type ConfirmParams struct {
