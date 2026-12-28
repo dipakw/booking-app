@@ -2,12 +2,36 @@ package ticketing
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (t *Ticketing) Events() ([]*Event, error) {
-	rows, err := t.cfg.DB.Pool.Query(t.ctx, `
+func (t *Ticketing) Events(filters *EventsFilters) ([]*Event, error) {
+	if filters == nil {
+		filters = &EventsFilters{
+			EventIDs:      []int64{},
+			SelectedTiers: []int64{},
+		}
+	}
+
+	// Hold the filter args.
+	args := make([]any, 0)
+	frags := make([]string, 0)
+
+	// Apply the selected events.
+	if len(filters.EventIDs) > 0 {
+		frags = append(frags, fmt.Sprintf("AND e.id = ANY($%d)", len(args)+1))
+		args = append(args, filters.EventIDs)
+	}
+
+	// Apply the selected tiers filter.
+	if len(filters.SelectedTiers) > 0 {
+		frags = append(frags, fmt.Sprintf("AND tt.id = ANY($%d)", len(args)+1))
+		args = append(args, filters.SelectedTiers)
+	}
+
+	query := fmt.Sprintf(`
 		SELECT
 			e.id,
 			e.name,
@@ -21,8 +45,11 @@ func (t *Ticketing) Events() ([]*Event, error) {
 			tt.sold_quantity
 		FROM events e
 		LEFT JOIN ticket_tiers tt ON tt.event_id = e.id
+		%s
 		ORDER BY e.id ASC, tt.id ASC
-	`)
+	`, strings.Join(frags, " "))
+
+	rows, err := t.cfg.DB.Pool.Query(t.ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query events: %w", err)
 	}

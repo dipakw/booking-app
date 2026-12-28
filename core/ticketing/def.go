@@ -90,3 +90,8 @@ type Event struct {
 	Description string        `json:"description"`
 	Tiers       []*TicketTier `json:"tiers"`
 }
+
+type EventsFilters struct {
+	EventIDs      []int64
+	SelectedTiers []int64
+}
