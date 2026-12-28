@@ -78,6 +78,12 @@ func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 	condQuery := ""
 	conditions := []any{}
 
+	// Apply booking ID.
+	if filters.BookingID > 0 {
+		conditions = append(conditions, filters.BookingID)
+		condQuery += fmt.Sprintf(" AND id = $%d", len(conditions))
+	}
+
 	// Apply event ID.
 	if filters.EventID > 0 {
 		conditions = append(conditions, filters.EventID)

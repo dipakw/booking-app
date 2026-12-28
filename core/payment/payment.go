@@ -32,3 +32,8 @@ func (ps *PaymentService) Pay(processorKey string, data any) (*Result, error) {
 	// 3. Process the payment.
 	return processor.Process(data)
 }
+
+func (ps *PaymentService) HasProcessor(processorKey string) bool {
+	_, ok := ps.cfg.Processors[processorKey]
+	return ok
+}

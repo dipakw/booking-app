@@ -51,6 +51,7 @@ type Booking struct {
 }
 
 type BookingsFilters struct {
+	BookingID    int64
 	EventID      int64
 	UserID       int64
 	TicketTierID int64
