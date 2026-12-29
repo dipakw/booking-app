@@ -159,9 +159,15 @@ func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 
 	// Get rows.
 	query := fmt.Sprintf(
-		`SELECT * FROM bookings
+		`SELECT
+			b.*,
+			e.name AS event_name,
+			tt.name AS tier_name
+		FROM bookings b
+		LEFT JOIN events e ON e.id = b.event_id
+		LEFT JOIN ticket_tiers tt ON tt.id = b.ticket_tier_id
 		WHERE 1 = 1 %s
-		ORDER BY created_at DESC, id DESC
+		ORDER BY b.created_at DESC, b.id DESC
 		LIMIT $%d OFFSET $%d`,
 		condQuery, limitPlaceholder, offsetPlaceholder,
 	)
@@ -179,7 +185,7 @@ func (t *Ticketing) Bookings(filters *BookingsFilters) (*Bookings, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		booking, err := t.readBookingRow(rows)
+		booking, err := t.readBookingRow(rows, true)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read booking: %w", err)
 		}

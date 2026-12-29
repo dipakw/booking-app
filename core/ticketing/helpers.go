@@ -8,7 +8,42 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
+func (t *Ticketing) readBookingRow(row pgx.Row, hasEventDetails bool) (*Booking, error) {
+	b := &Booking{
+		t: t,
+	}
+
+	fields := []any{
+		&b.ID,
+		&b.UserID,
+		&b.EventID,
+		&b.TicketTierID,
+		&b.Quantity,
+		&b.Status,
+		&b.TotalAmountCents,
+		&b.IdempotencyKey,
+		&b.Note,
+		&b.ExpiresAt,
+		&b.CreatedAt,
+		&b.UpdatedAt,
+	}
+
+	if hasEventDetails {
+		fields = append(fields, &b.EventName, &b.TierName)
+	}
+
+	if err := row.Scan(fields...); err != nil {
+		return nil, err
+	}
+
+	if b.Status == string(BookingStatusPending) && b.ExpiresAt.Before(time.Now()) {
+		b.Expired = true
+	}
+
+	return b, nil
+}
+
+func (t *Ticketing) readBookingRowB(row pgx.Row) (*Booking, error) {
 	b := &Booking{
 		t: t,
 	}
@@ -26,6 +61,8 @@ func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
 		&b.ExpiresAt,
 		&b.CreatedAt,
 		&b.UpdatedAt,
+		&b.EventName,
+		&b.TierName,
 	)
 
 	if err != nil {
@@ -58,7 +95,7 @@ func (t *Ticketing) getBookingById(tx pgx.Tx, id int64) (*Booking, error) {
 		WHERE id = $1
 	`, id)
 
-	booking, err := t.readBookingRow(row)
+	booking, err := t.readBookingRow(row, false)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("booking %d not found", id)
@@ -91,7 +128,7 @@ func (t *Ticketing) getBookingByIdempotencyKey(tx pgx.Tx, userID int64, key stri
 		  AND idempotency_key = $2
 	`, userID, key)
 
-	return t.readBookingRow(row)
+	return t.readBookingRow(row, false)
 }
 
 func (t *Ticketing) idempotencyKeyExists(tx pgx.Tx, userID int64, idempotencyKey string) (bool, int64, error) {
@@ -189,7 +226,7 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 		b.Note,
 	)
 
-	booking, err := t.readBookingRow(row)
+	booking, err := t.readBookingRow(row, false)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		booking, err = t.getBookingByIdempotencyKey(tx, b.UserID, b.IdempotencyKey)
