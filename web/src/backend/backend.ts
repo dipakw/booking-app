@@ -56,6 +56,7 @@ export interface Booking {
     total_amount_cents: number;
     idempotency_key: string;
     note: string;
+    expired?: boolean;
     created_at: string;
     updated_at: string;
     expires_at: string;
