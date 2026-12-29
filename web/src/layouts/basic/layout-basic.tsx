@@ -1,4 +1,5 @@
 import { Link, Outlet } from "react-router";
+import { useAuth } from "../../context/auth";
 
 type MenuItem = {
     label: string;
@@ -9,7 +10,14 @@ type LayoutBasicProps = {
     menu: MenuItem[];
 };
 
+const logout = () => {
+    localStorage.removeItem("ticketing-user-id");
+    document.location.href = "/login";
+}
+
 export default function LayoutBasic({ menu }: LayoutBasicProps) {
+    const { user } = useAuth();
+
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
             {/* Top Navigation */}
@@ -38,13 +46,13 @@ export default function LayoutBasic({ menu }: LayoutBasicProps) {
                     {/* Right: User */}
                     <div className="flex items-center gap-4">
                         <span className="text-sm font-medium text-gray-700">
-                            John
+                            {user.name} (#{user.id})
                         </span>
 
                         <button
                             type="button"
                             className="text-sm font-medium text-red-600 hover:text-red-700 transition-colors"
-                            onClick={() => console.log("Signing out...")}
+                            onClick={logout}
                         >
                             Sign out
                         </button>
