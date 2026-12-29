@@ -35,7 +35,7 @@ export default function PageTicketDetail() {
     } | null>(null);
 
     const [cardNumber, setCardNumber] = useState(TEST_CARDS[0]);
-    const [pin, setPin] = useState("");
+    const [pin] = useState("1234");
 
     const [remainingSeconds, setRemainingSeconds] = useState(60);
     const [expiresAt, setExpiresAt] = useState<number | null>(null);
@@ -360,11 +360,10 @@ export default function PageTicketDetail() {
                                                 </label>
 
                                                 <input
-                                                    type="password"
+                                                    type="text"
                                                     inputMode="numeric"
                                                     maxLength={4}
                                                     value={pin}
-                                                    onChange={e => setPin(e.target.value)}
                                                     placeholder="Enter card PIN"
                                                     className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                                 />
