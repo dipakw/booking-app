@@ -1,8 +1,10 @@
 package ticketing
 
 import (
+	"booking-app/core/payment"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -243,4 +245,51 @@ func (t *Ticketing) recordBooking(tx pgx.Tx, b *Booking) (*Booking, error) {
 	}
 
 	return booking, nil
+}
+
+func (t *Ticketing) watchForPayment(dur time.Duration, bookingID int64) {
+	duration := dur + (5 * time.Second)
+
+	time.AfterFunc(duration, func() {
+		tx, ctx, err := t.cfg.DB.Tx()
+		if err != nil {
+			log.Println("Failed to begin a DB transaction:", err.Error())
+			return
+		}
+
+		defer tx.Rollback(ctx)
+
+		var exists bool
+
+		err = tx.QueryRow(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM payments
+				WHERE booking_id = $1
+				AND status = $2
+			)
+		`, bookingID, payment.StatusCaptured).Scan(&exists)
+
+		if err != nil {
+			log.Println("Failed to check booking payment:", err.Error())
+			return
+		}
+
+		err = t.UnreserveBookingQty(&UnreserveBookingQtyParams{
+			ID:   bookingID,
+			Note: "Didn't pay on time.",
+			Ctx:  ctx,
+			Tx:   tx,
+		})
+
+		if err != nil {
+			log.Println("Failed to unreserve the booking:", bookingID)
+			return
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			log.Println("Failed to commit transaction:", err.Error())
+			return
+		}
+	})
 }

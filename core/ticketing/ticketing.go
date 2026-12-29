@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 )
 
 func New(cfg *Config) (*Ticketing, error) {
@@ -61,6 +62,9 @@ func (t *Ticketing) Reserve(b *Booking) (*Booking, error) {
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit booking: %w", err)
 	}
+
+	// 6. Watch for the payment, if not paid in one minute, claim the quantity.
+	go t.watchForPayment(1*time.Minute, b.ID)
 
 	return b, nil
 }
