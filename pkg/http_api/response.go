@@ -42,3 +42,13 @@ func (ha *HttpAPI) responseUnprocessableEntity(w http.ResponseWriter, err string
 		"error": err,
 	})
 }
+
+func (ha *HttpAPI) responseUnauthorized(w http.ResponseWriter, message string) {
+	if message == "" {
+		message = "Unauthorized"
+	}
+
+	ha.responseJson(w, http.StatusUnauthorized, KV{
+		"error": message,
+	})
+}

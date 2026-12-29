@@ -26,7 +26,7 @@ type HttpAPI struct {
 	cancel   context.CancelFunc
 }
 
-type AuthUser struct {
-	ID   int64
-	Name string
+type User struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
