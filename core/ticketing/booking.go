@@ -40,6 +40,10 @@ func (t *Ticketing) ConfirmBooking(params *BookingConfirmParams) error {
 		return errors.New("transaction and context are required")
 	}
 
+	if params.ID <= 0 {
+		return errors.New("booking id is not provided")
+	}
+
 	var (
 		tx  = params.Tx
 		ctx = params.Ctx
@@ -135,12 +139,19 @@ func (t *Ticketing) ConfirmBooking(params *BookingConfirmParams) error {
 	return nil
 }
 
-func (b *Booking) Fail(params *FailParams) error {
-	tx, ctx, err := b.t.cfg.DB.Tx()
-	if err != nil {
-		return fmt.Errorf("failed to start a db transaction: %w", err)
+func (t *Ticketing) UnreserveBookingQty(params *UnreserveBookingQtyParams) error {
+	if params == nil || params.Tx == nil || params.Ctx == nil {
+		return errors.New("transaction and context are required")
 	}
-	defer tx.Rollback(ctx)
+
+	if params.ID <= 0 {
+		return errors.New("booking id is not provided")
+	}
+
+	var (
+		tx  = params.Tx
+		ctx = params.Ctx
+	)
 
 	// 1. Retrieve and lock the booking.
 	var (
@@ -150,7 +161,7 @@ func (b *Booking) Fail(params *FailParams) error {
 		quantity     int32
 	)
 
-	err = tx.QueryRow(ctx, `
+	err := tx.QueryRow(ctx, `
 		SELECT
 			status,
 			ticket_tier_id,
@@ -159,7 +170,7 @@ func (b *Booking) Fail(params *FailParams) error {
 		FROM bookings
 		WHERE id = $1
 		FOR UPDATE
-	`, b.ID).Scan(
+	`, params.ID).Scan(
 		&status,
 		&ticketTierID,
 		&eventID,
@@ -220,17 +231,12 @@ func (b *Booking) Fail(params *FailParams) error {
 	`,
 		BookingStatusFailed,
 		params.Note,
-		b.ID,
+		params.ID,
 		BookingStatusPending,
 	).Scan(&status)
 
 	if err != nil {
 		return fmt.Errorf("failed to update booking status: %w", err)
-	}
-
-	// 5. Commit changes.
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit the changes: %w", err)
 	}
 
 	return nil

@@ -77,6 +77,13 @@ type BookingConfirmParams struct {
 	Ctx  context.Context
 }
 
+type UnreserveBookingQtyParams struct {
+	ID   int64
+	Note string
+	Ctx  context.Context
+	Tx   pgx.Tx
+}
+
 type FailParams struct {
 	Note string
 }
