@@ -29,7 +29,7 @@ func New(cfg *Config) *HttpAPI {
 		cancel: cancel,
 		server: &http.Server{
 			Addr:              cfg.Addr,
-			Handler:           mux,
+			Handler:           cors(mux),
 			ReadHeaderTimeout: 5 * time.Second,
 		},
 	}
