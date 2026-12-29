@@ -41,6 +41,7 @@ func New(cfg *Config) *HttpAPI {
 	mux.HandleFunc("GET /api/v1/events/bookings", ha.authenticate(ha.endpointListBookings))
 	mux.HandleFunc("POST /api/v1/events/bookings/{id}/payment", ha.authenticate(ha.endpointPayment))
 	mux.HandleFunc("GET /api/v1/users", ha.endpointListUsers)
+	mux.HandleFunc("GET /api/v1/users/me", ha.authenticate(ha.endpointUserMe))
 
 	// Catch all unresolved paths.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

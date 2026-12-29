@@ -46,3 +46,14 @@ func (ha *HttpAPI) endpointListUsers(w http.ResponseWriter, r *http.Request) {
 
 	ha.responseJson(w, http.StatusOK, users)
 }
+
+func (ha *HttpAPI) endpointUserMe(w http.ResponseWriter, r *http.Request) {
+	user := ha.getAuthenticatedUser(r)
+
+	if user == nil {
+		ha.responseUnauthorized(w, "")
+		return
+	}
+
+	ha.responseJson(w, http.StatusOK, user)
+}
