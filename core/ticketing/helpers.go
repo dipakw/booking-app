@@ -3,6 +3,7 @@ package ticketing
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -29,6 +30,10 @@ func (t *Ticketing) readBookingRow(row pgx.Row) (*Booking, error) {
 
 	if err != nil {
 		return nil, err
+	}
+
+	if b.Status == string(BookingStatusPending) && b.ExpiresAt.Before(time.Now()) {
+		b.Expired = true
 	}
 
 	return b, nil
