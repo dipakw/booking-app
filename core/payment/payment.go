@@ -20,7 +20,7 @@ func (ps *PaymentService) Processors() map[string]*ProcessorInfo {
 	return list
 }
 
-func (ps *PaymentService) Pay(processorKey string, data any) (*Result, error) {
+func (ps *PaymentService) Pay(processorKey string, amountUSDCents int64, data any) (*Result, error) {
 	// 1. Check if the payment processor exists.
 	if _, ok := ps.cfg.Processors[processorKey]; !ok {
 		return nil, fmt.Errorf("payment processor \"%s\" not found", processorKey)
@@ -30,7 +30,7 @@ func (ps *PaymentService) Pay(processorKey string, data any) (*Result, error) {
 	processor := ps.cfg.Processors[processorKey]
 
 	// 3. Process the payment.
-	return processor.Process(data)
+	return processor.Process(amountUSDCents, data)
 }
 
 func (ps *PaymentService) HasProcessor(processorKey string) bool {

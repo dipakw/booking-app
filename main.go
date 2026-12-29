@@ -2,7 +2,9 @@ package main
 
 import (
 	"booking-app/core/db"
+	"booking-app/core/payment"
 	"booking-app/core/ticketing"
+	"booking-app/pkg/http_api"
 	"fmt"
 	"log"
 	"os"
@@ -56,9 +58,42 @@ func main() {
 	})
 	if err != nil {
 		log.Println("Failed to initiate the ticketing core system:", err.Error())
+		os.Exit(1)
 	}
 
 	defer ticketing.Cleanup()
 
-	log.Println("We are good so far.")
+	// 4. Set up the payment service.
+	paymentService, err := payment.New(&payment.Config{
+		Processors: map[string]payment.Processor{
+			"credit_card": payment.NewProcessorCreditCard(&payment.ProcessorInfo{
+				Name:        "Credit card",
+				Description: "Credit card payment simulation",
+			}),
+		},
+	})
+	if err != nil {
+		log.Println("Failed to initiate the payment service:", err.Error())
+		os.Exit(1)
+	}
+
+	// 3. Start the HTTP server.
+	log.Println("Starting the HTTP server..")
+
+	server := http_api.New(&http_api.Config{
+		Net:            "tcp",
+		DefaultPort:    "9191",
+		DB:             database,
+		Ticketing:      ticketing,
+		PaymentService: paymentService,
+	})
+
+	if err := server.Start(); err != nil {
+		log.Println("Failed to start the HTTP server:", err.Error())
+		os.Exit(1)
+	}
+
+	log.Println("Server address:", server.Addr())
+
+	server.Wait()
 }

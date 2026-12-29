@@ -35,12 +35,15 @@ func (b *Booking) Validate() error {
 	return nil
 }
 
-func (b *Booking) Confirm(params *ConfirmParams) error {
-	tx, ctx, err := b.t.cfg.DB.Tx()
-	if err != nil {
-		return fmt.Errorf("failed to start a db transaction: %w", err)
+func (t *Ticketing) ConfirmBooking(params *BookingConfirmParams) error {
+	if params == nil || params.Tx == nil || params.Ctx == nil {
+		return errors.New("transaction and context are required")
 	}
-	defer tx.Rollback(ctx)
+
+	var (
+		tx  = params.Tx
+		ctx = params.Ctx
+	)
 
 	// 1. Retrieve and lock the booking.
 	var (
@@ -50,7 +53,7 @@ func (b *Booking) Confirm(params *ConfirmParams) error {
 		quantity     int32
 	)
 
-	err = tx.QueryRow(ctx, `
+	err := tx.QueryRow(ctx, `
 		SELECT
 			status,
 			ticket_tier_id,
@@ -59,7 +62,7 @@ func (b *Booking) Confirm(params *ConfirmParams) error {
 		FROM bookings
 		WHERE id = $1
 		FOR UPDATE
-	`, b.ID).Scan(
+	`, params.ID).Scan(
 		&status,
 		&ticketTierID,
 		&eventID,
@@ -84,8 +87,6 @@ func (b *Booking) Confirm(params *ConfirmParams) error {
 	}
 
 	// 3. Set status to confirmed.
-	var confirmedStatus string
-
 	err = tx.QueryRow(ctx, `
 		UPDATE bookings SET
 			status = $1,
@@ -98,9 +99,9 @@ func (b *Booking) Confirm(params *ConfirmParams) error {
 	`,
 		BookingStatusConfirmed,
 		params.Note,
-		b.ID,
+		params.ID,
 		BookingStatusPending,
-	).Scan(&confirmedStatus)
+	).Scan(new(string))
 
 	if err != nil {
 		return fmt.Errorf("failed to confirm booking: %w", err)
@@ -129,11 +130,6 @@ func (b *Booking) Confirm(params *ConfirmParams) error {
 
 	if err != nil {
 		return fmt.Errorf("failed to update ticket inventory: %w", err)
-	}
-
-	// 5. Commit changes.
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit the changes: %w", err)
 	}
 
 	return nil

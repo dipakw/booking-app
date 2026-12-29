@@ -15,9 +15,8 @@ type ProcessorCreditCard struct {
 }
 
 type CreditCardInfo struct {
-	Number         string `json:"number"`
-	PIN            string `json:"pin"`
-	AmountUSDCents int64  `json:"amount_usd_cents"`
+	Number string `json:"number"`
+	PIN    string `json:"pin"`
 }
 
 func NewProcessorCreditCard(info *ProcessorInfo) Processor {
@@ -47,10 +46,6 @@ func (ci *CreditCardInfo) Validate() error {
 		return errors.New("the PIN number must be 4 digits")
 	}
 
-	if ci.AmountUSDCents < 0 {
-		return errors.New("minimum payment amount is 0 cent.")
-	}
-
 	return nil
 }
 
@@ -61,7 +56,7 @@ func (ci *CreditCardInfo) Normalize() *CreditCardInfo {
 	return ci
 }
 
-func (p *ProcessorCreditCard) Process(data any) (*Result, error) {
+func (p *ProcessorCreditCard) Process(_amountUSDCents int64, data any) (*Result, error) {
 	// 1. Check if the correct data type is received.
 	info, ok := data.(*CreditCardInfo)
 	if !ok {

@@ -26,7 +26,7 @@ type Result struct {
 
 type Processor interface {
 	Info() *ProcessorInfo
-	Process(data any) (*Result, error)
+	Process(amountUSDCents int64, data any) (*Result, error)
 }
 
 type PaymentService struct {

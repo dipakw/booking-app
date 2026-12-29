@@ -63,12 +63,18 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 CREATE TABLE IF NOT EXISTS payments (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    booking_id BIGINT REFERENCES bookings(id),
-    status VARCHAR(20),
-    amount_cents BIGINT,
+    booking_id BIGINT NOT NULL REFERENCES bookings(id),
+    processor VARCHAR(50) NOT NULL,
+    processor_payment_id VARCHAR(255),
+    idempotency_key VARCHAR(64) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    amount_cents BIGINT NOT NULL,
     description TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT payments_idempotency_unique
+        UNIQUE (booking_id, idempotency_key)
 );
 
 
@@ -96,6 +102,10 @@ CREATE INDEX IF NOT EXISTS idx_bookings_status
 CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency
     ON bookings(user_id, idempotency_key);
 
--- To fetch payments belonging to a booking
-CREATE INDEX IF NOT EXISTS idx_payments_booking_id
-    ON payments(booking_id);
+-- Only one captured payment per booking.
+CREATE UNIQUE INDEX payments_one_captured_per_booking
+ON payments(booking_id)
+WHERE status = 'captured';
+
+CREATE INDEX payments_booking_id_idx
+ON payments(booking_id);

@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type BookingStatus string
@@ -68,8 +70,11 @@ type Bookings struct {
 	PerPage     int64      `json:"per_page"`
 }
 
-type ConfirmParams struct {
+type BookingConfirmParams struct {
+	ID   int64
 	Note string
+	Tx   pgx.Tx
+	Ctx  context.Context
 }
 
 type FailParams struct {
