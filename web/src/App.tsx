@@ -16,7 +16,6 @@ import { ErrorScreen } from "./components/error-screen";
 
 const menu = [
   { label: "Home", path: "/" },
-  { label: "Events", path: "/events" },
   { label: "My Bookings", path: "/events/bookings" },
 ];
 
@@ -48,10 +47,9 @@ export default function App() {
           <Route path="/login" element={<PageLogin />} />
 
           <Route element={<LayoutBasic menu={menu} />}>
-            <Route path="/" element={<PageHome />} />
-            <Route path="/events" element={<PageListTickets />} />
+            <Route path="/" element={<PageListTickets />} />
             <Route
-              path="/events/:id/tickets/tiers/:tier_id"
+              path="/events/:event_id/tickets/tiers/:tier_id"
               element={<PageTicketDetail />}
             />
             <Route path="/events/bookings" element={<PageListBookings />} />

@@ -17,6 +17,27 @@ export interface TicketTier {
     sold_qty: number;
 }
 
+export interface EventDetail {
+    id: number;
+    name: string;
+    description: string;
+}
+
+export interface TicketTier {
+    id: number;
+    name: string;
+    description: string;
+    price_usd_cents: number;
+    total_qty: number;
+    reserved_qty: number;
+    sold_qty: number;
+}
+
+export interface TicketDetail {
+    event: EventDetail;
+    tier: TicketTier;
+}
+
 export interface Event {
     id: number;
     name: string;
@@ -139,7 +160,7 @@ export const backend = {
     getTicketDetail(
         eventID: number,
         tierID: number
-    ): Promise<TicketTier> {
+    ): Promise<TicketDetail> {
         return request(
             `/events/${eventID}/tickets/tier/${tierID}`
         );
