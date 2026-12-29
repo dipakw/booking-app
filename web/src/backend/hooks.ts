@@ -79,12 +79,14 @@ function useBookEvent() {
             eventID,
             tierID,
             quantity,
+            idempotencyKey
         }: {
             eventID: number;
             tierID: number;
             quantity: number;
+            idempotencyKey: string,
         }) =>
-            backend.bookEvent(eventID, tierID, quantity),
+            backend.bookEvent(eventID, tierID, quantity, idempotencyKey),
 
         onSuccess: () => {
             queryClient.invalidateQueries({

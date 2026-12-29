@@ -171,13 +171,17 @@ export const backend = {
     bookEvent(
         eventID: number,
         tierID: number,
-        quantity: number
+        quantity: number,
+        idempotencyKey: string,
     ): Promise<Booking> {
         return request(
             `/events/${eventID}/tickets/tier/${tierID}/book`,
             {
                 method: "POST",
-                body: JSON.stringify({ qty: quantity }),
+                body: JSON.stringify({
+                    qty: quantity,
+                    idempotency_key: idempotencyKey
+                }),
             }
         );
     },
